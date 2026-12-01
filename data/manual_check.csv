@@ -1,0 +1,21 @@
+match_id,map_id,map_number,date_utc,stage,source_datetime_raw,source_datetime_display,event,team1_id,team1,team2_id,team2,map,picker_id,score1,score2,is_lan,source_url,veto_note,checked,notes
+506932,223146,3,2025-07-05T09:00:00+00:00,"Group Stage: 
+						Week 1",2025-07-05 05:00:00,"July 5, 2025 4:00 AM CDT",VCT 2025: China Stage 2,1119,All Gamers,13581,Xi Lai Gaming,Ascent,,3,13,,https://www.vlr.gg/506932/all-gamers-vs-xi-lai-gaming-vct-2025-china-stage-2-w1,XLG ban Corrode; AG ban Bind; XLG pick Sunset; AG pick Lotus; XLG ban Haven; AG ban Icebox; Ascent remains,,
+430860,196730,2,2025-01-24T09:00:00+00:00,"Main Event: 
+						Lower Final",2025-01-24 04:00:00,"January 24, 2025 3:00 AM CST",VCT 2025: China Kickoff,12010,Bilibili Gaming,1120,EDward Gaming,Haven,1120,6,13,,https://www.vlr.gg/430860/bilibili-gaming-vs-edward-gaming-champions-tour-2025-china-kickoff-lbf,BLG ban Fracture; EDG ban Abyss; BLG pick Pearl; EDG pick Haven; BLG pick Lotus; EDG pick Bind; Split remains,,
+365316,176169,1,2024-07-12T08:00:00+00:00,"Playoffs: 
+						Knockout Round",2024-07-12 04:00:00,"July 12, 2024 3:00 AM CDT",Champions Tour 2024: Pacific Stage 2,17,Gen.G,878,Rex Regum Qeon,Haven,878,13,8,,https://www.vlr.gg/365316/gen-g-vs-rex-regum-qeon-champions-tour-2024-pacific-stage-2-ko,RRQ ban Lotus; GEN ban Abyss; RRQ pick Haven; GEN pick Bind; RRQ ban Ascent; GEN ban Icebox; Sunset remains,,
+314350,163270,2,2024-06-24T08:00:00+00:00,"Regular Season: 
+						Week 2",2024-06-24 04:00:00,"June 24, 2024 3:00 AM CDT",Champions Tour 2024: Pacific Stage 2,8185,KIWOOM DRX,878,Rex Regum Qeon,Sunset,878,12,14,,https://www.vlr.gg/314350/drx-vs-rex-regum-qeon-champions-tour-2024-pacific-stage-2-w2,KRX ban Icebox; RRQ ban Bind; KRX pick Split; RRQ pick Sunset; KRX ban Lotus; RRQ ban Ascent; Haven remains,,
+319771,164256,2,2024-04-12T09:00:00+00:00,"Regular Season: 
+						Week 2",2024-04-12 05:00:00,"April 12, 2024 4:00 AM CDT",Champions Tour 2024: China Stage 1,13576,JD Gaming,12064,Nova Esports,Bind,13576,9,13,,https://www.vlr.gg/319771/jd-gaming-vs-nova-esports-champions-tour-2024-china-stage-1-w2,NOVA ban Icebox; JDG ban Breeze; NOVA pick Sunset; JDG pick Bind; NOVA ban Lotus; JDG ban Split; Ascent remains,,
+359610,174921,1,2024-06-23T09:00:00+00:00,"Regular Season: 
+						Week 2",2024-06-23 05:00:00,"June 23, 2024 4:00 AM CDT",Champions Tour 2024: China Stage 2,731,TYLOO,12685,Trace Esports,Split,731,11,13,,https://www.vlr.gg/359610/tyloo-vs-trace-esports-champions-tour-2024-china-stage-2-w2,TYL ban Lotus; TE ban Icebox; TYL pick Split; TE pick Sunset; TYL ban Ascent; TE ban Bind; Haven remains,,
+459528,206967,2,2025-03-30T23:50:00+00:00,"Group Stage: 
+						Week 2",2025-03-30 19:50:00,"March 30, 2025 6:50 PM CDT",VCT 2025: Americas Stage 1,2359,LEVIATÁN,188,Cloud9,Ascent,2359,3,13,,https://www.vlr.gg/459528/leviat-n-vs-cloud9-champions-tour-2025-americas-stage-1-w2,C9 ban Haven; LEV ban Fracture; C9 pick Split; LEV pick Ascent; C9 ban Icebox; LEV ban Pearl; Lotus remains,,
+427999,195786,2,2025-01-31T22:00:00+00:00,"Main Event: 
+						Upper Semifinals",2025-01-31 17:00:00,"January 31, 2025 4:00 PM CST",VCT 2025: Americas Kickoff,6961,LOUD,2,Sentinels,Pearl,2,11,13,,https://www.vlr.gg/427999/loud-vs-sentinels-champions-tour-2025-americas-kickoff-ubsf,LOUD ban Fracture; SEN ban Haven; LOUD pick Lotus; SEN pick Pearl; LOUD ban Abyss; SEN ban Bind; Split remains,,
+378667,180385,2,2024-08-03T08:00:00+00:00,"Group Stage: 
+						Opening (C)",2024-08-03 04:00:00,"August 3, 2024 3:00 AM CDT",Valorant Champions 2024,2359,LEVIATÁN,8304,TALON,Ascent,2359,13,8,,https://www.vlr.gg/378667/leviat-n-vs-talon-esports-valorant-champions-2024-opening-c,TLN ban Icebox; LEV ban Lotus; TLN pick Bind; LEV pick Ascent; TLN ban Haven; LEV ban Abyss; Sunset remains,,
+342360,169580,1,2024-05-10T09:00:00+00:00,"Playoffs: 
+						Upper Final",2024-05-10 05:00:00,"May 10, 2024 4:00 AM CDT",Champions Tour 2024: China Stage 1,11328,FunPlus Phoenix,1120,EDward Gaming,Icebox,11328,13,10,,https://www.vlr.gg/342360/funplus-phoenix-vs-edward-gaming-champions-tour-2024-china-stage-1-ubf,FPX ban Split; EDG ban Lotus; FPX pick Icebox; EDG pick Breeze; FPX ban Sunset; EDG ban Ascent; Bind remains,,

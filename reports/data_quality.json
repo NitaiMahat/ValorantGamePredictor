@@ -1,0 +1,21 @@
+{
+  "raw_maps": 2002,
+  "clean_maps": 2002,
+  "removed_maps": 0,
+  "series": 787,
+  "teams": 49,
+  "earliest": "2024-04-03 15:00:00+00:00",
+  "latest": "2025-10-05 11:00:00+00:00",
+  "missing_picker": 349,
+  "unknown_lan": 2002,
+  "player_rows": 20020,
+  "maps_without_10_player_rows": 0,
+  "missing_player_stats": {
+    "acs": 30,
+    "kills": 0,
+    "deaths": 0,
+    "assists": 0,
+    "adr": 1920,
+    "kast": 3350
+  }
+}

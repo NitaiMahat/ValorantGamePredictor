@@ -1,0 +1,27 @@
+{
+  "sklearn_version": "1.6.1",
+  "pandas_version": "2.3.3",
+  "raw_maps": 2002,
+  "clean_maps": 2002,
+  "train_maps": 1599,
+  "test_maps": 403,
+  "test_start": "2025-07-25 08:00:00+00:00",
+  "train_a_win_rate": 0.5034396497811132,
+  "test_a_win_rate": 0.46153846153846156,
+  "selected_models": {
+    "KNN": "KNeighborsClassifier(n_neighbors=11)",
+    "Gaussian NB": "GaussianNB()",
+    "Decision Tree": "DecisionTreeClassifier(max_depth=3, min_samples_leaf=10, random_state=325)"
+  },
+  "features": [
+    "rating_diff",
+    "form_diff",
+    "map_form_diff",
+    "h2h_diff",
+    "pick_advantage",
+    "pick_known"
+  ],
+  "player_protocol": "Not used",
+  "validation": "Newest approximately 20% of training maps, grouped by UTC day; select by accuracy.",
+  "protocol": "Fixed models; histories update only using results from earlier UTC days, including earlier test days."
+}
