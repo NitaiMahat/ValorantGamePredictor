@@ -1,9 +1,0 @@
-Dataset: 2002 maps; 1599 training and 403 test.
-Highest observed test accuracy among the three classifiers: KNN, Gaussian NB (55.1%). See comparison.csv for each model's F1.
-Historical rating baseline accuracy: 54.3%. Difference: +0.7 percentage points (+3 correct test maps).
-The majority baseline can have high positive-class F1 by always predicting A; assess it alongside accuracy.
-Tree's most-used feature: rating_diff (importance 0.664).
-Feature importance describes associations within the fitted tree; it does not explain why another model wins.
-Results apply to this time period and selected events. Roster changes, patch/map-pool changes, cold starts,
-correlated maps within series, and esports variability limit generalization. Small accuracy gaps may be noise.
-This test period has already been inspected during development; follow-up comparisons are exploratory.

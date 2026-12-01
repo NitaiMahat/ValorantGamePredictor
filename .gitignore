@@ -1,3 +1,9 @@
 .venv/
 __pycache__/
 data/cache/
+archive/
+.ipynb_checkpoints/
+.DS_Store
+*.pyc
+.env
+.env.*

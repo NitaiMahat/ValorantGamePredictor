@@ -1,6 +1,6 @@
-"""Small, resumable VLR scraper. Event URLs are explicitly selected in events.csv."""
-import argparse
-import hashlib
+"""Optional data-collection extension: requests + BeautifulSoup.
+The supplied CSVs are ready; running this file is only necessary to collect again.
+"""
 import random
 import re
 import time
@@ -12,6 +12,8 @@ import requests
 from bs4 import BeautifulSoup
 
 ROOT = 'https://www.vlr.gg'
+MAX_MAPS = 2000
+CACHE = Path('data/cache/simple_scraper')
 
 def text(node):
     return node.get_text(' ', strip=True) if node else ''
@@ -101,67 +103,79 @@ def parse_match(html, url, lan=''):
                 players.append(pr)
     return maps, players
 
-class Client:
-    def __init__(self):
-        self.session = requests.Session()
-        self.session.headers['User-Agent'] = 'CSC325 academic map-outcome project (requests)'
-        self.cache = Path('data/cache'); self.cache.mkdir(parents=True, exist_ok=True)
 
-    def get(self, url):
-        if urlparse(url).hostname != 'www.vlr.gg':
-            raise ValueError('Only public www.vlr.gg URLs are supported')
-        path = self.cache / (hashlib.sha256(url.encode()).hexdigest() + '.html')
-        if path.exists():
-            return path.read_text()
-        time.sleep(random.uniform(1, 2))
-        r = self.session.get(url, timeout=40)
-        r.raise_for_status()  # Stop on access restrictions; do not bypass them.
-        path.write_text(r.text)
-        return r.text
+def get_page(url):
+    """Wait between requests and reuse previously downloaded HTML."""
+    address = urlparse(url)
+    if address.hostname != 'www.vlr.gg':
+        raise ValueError('Expected a public www.vlr.gg URL')
+    parts = address.path.strip('/').split('/')
+    if parts[0].isdigit():
+        filename = 'match_' + parts[0] + '.html'
+    elif parts[:2] == ['event', 'matches']:
+        filename = 'event_' + parts[2] + '.html'
+    else:
+        raise ValueError('Expected an event match-list or match URL')
+    CACHE.mkdir(parents=True, exist_ok=True)
+    path = CACHE / filename
+    if path.exists():
+        return path.read_text()
+    time.sleep(random.uniform(1, 2))
+    response = requests.get(url, timeout=40,
+                            headers={'User-Agent': 'CSC325 academic project (requests)'})
+    response.raise_for_status()  # Stop on blocked pages; do not bypass access restrictions.
+    path.write_text(response.text)
+    return response.text
+
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--events', default='events.csv')
-    ap.add_argument('--max-maps', type=int, default=3000); args = ap.parse_args()
-    client = Client(); rows, players, failures, excluded = [], [], [], []
-    seen = set()
-    for event in pd.read_csv(args.events, keep_default_na=False).to_dict('records'):
-        html = client.get(event['url'])
-        soup = BeautifulSoup(html, 'html.parser')
+    events = pd.read_csv('events.csv', keep_default_na=False)
+    map_rows = []
+    player_rows = []
+    failures = []
+    excluded = []
+    visited = set()
+    for event in events.to_dict('records'):
+        soup = BeautifulSoup(get_page(event['url']), 'html.parser')
         links = soup.select('a.match-item')
         if not links:
             raise ValueError('No match links found: ' + event['url'])
         for link in links:
-            if 'Completed' not in text(link):
-                continue
-            if re.search(r'all[- ]?star|show[- ]?match|exhibition', link['href']+' '+text(link), re.I):
-                excluded.append(dict(source_url=ROOT+link['href'], reason='Exhibition / All-Star / showmatch in event listing'))
+            description = text(link)
+            if 'Completed' not in description:
                 continue
             url = ROOT + link['href']
-            mid = re.search(r'^/(\d+)/', link['href'])
-            if not mid or mid.group(1) in seen:
+            if re.search(r'all[- ]?star|show[- ]?match|exhibition', description+' '+url, re.I):
+                excluded.append({'source_url': url, 'reason': 'Exhibition / showmatch'})
                 continue
-            seen.add(mid.group(1))
+            match_id = link['href'].split('/')[1]
+            if match_id in visited:
+                continue
+            visited.add(match_id)
             try:
-                m, p = parse_match(client.get(url), url, event.get('is_lan', ''))
-                rows.extend(m); players.extend(p)
-            except requests.RequestException:
-                raise
-            except (ValueError, AttributeError, IndexError) as exc:
-                failures.append(dict(url=url, error=str(exc)))
-            pd.DataFrame(rows).to_csv('data/maps.csv', index=False)
-            pd.DataFrame(players).to_csv('data/players.csv', index=False)
-            pd.DataFrame(failures, columns=['url', 'error']).to_csv('data/parse_failures.csv', index=False)
-            print(f'{len(rows)} maps, {len(failures)} failures', flush=True)
-            if len(rows) >= args.max_maps:
+                maps, players = parse_match(get_page(url), url, event.get('is_lan', ''))
+                map_rows.extend(maps)
+                player_rows.extend(players)
+            except (ValueError, AttributeError, IndexError) as error:
+                failures.append({'url': url, 'error': str(error)})
+                print('Could not parse:', url, str(error))
+            if map_rows:
+                pd.DataFrame(map_rows).to_csv('data/maps.csv', index=False)
+                pd.DataFrame(player_rows).to_csv('data/players.csv', index=False)
+            pd.DataFrame(failures, columns=['url','error']).to_csv('data/parse_failures.csv', index=False)
+            print('Collected maps:', len(map_rows))
+            if len(map_rows) >= MAX_MAPS:
                 break
-        if len(rows) >= args.max_maps:
+        if len(map_rows) >= MAX_MAPS:
             break
     pd.DataFrame(excluded, columns=['source_url','reason']).to_csv('data/excluded_matches.csv', index=False)
-    if rows:
-        sample = pd.DataFrame(rows).sample(min(10, len(rows)), random_state=325)
-        sample['checked'] = ''; sample['notes'] = ''
+    if map_rows:
+        sample = pd.DataFrame(map_rows).sample(min(10,len(map_rows)), random_state=325)
+        sample['checked'] = ''
+        sample['notes'] = ''
         sample.to_csv('data/manual_check.csv', index=False)
-    print('Review data/manual_check.csv against source URLs before interpreting results.')
+    print('Compare random rows in data/manual_check.csv with their source webpages.')
+
 
 if __name__ == '__main__':
     main()

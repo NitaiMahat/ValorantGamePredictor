@@ -1,0 +1,3 @@
+features,nb_test_accuracy
+Team only,0.5682382133995038
+Team + player history,0.5558312655086849

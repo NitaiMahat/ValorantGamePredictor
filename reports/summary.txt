@@ -1,10 +1,5 @@
-Dataset: 2002 maps; 1599 training and 403 test.
-Highest observed test accuracy among the three classifiers: Gaussian NB (56.3%). See comparison.csv for each model's F1.
-Historical rating baseline accuracy: 54.3%. Difference: +2.0 percentage points (+8 correct test maps).
-The majority baseline can have high positive-class F1 by always predicting A; assess it alongside accuracy.
-Tree's most-used feature: rating_diff (importance 0.709).
-Feature importance describes associations within the fitted tree; it does not explain why another model wins.
-Results apply to this time period and selected events. Roster changes, patch/map-pool changes, cold starts,
-correlated maps within series, and esports variability limit generalization. Small accuracy gaps may be noise.
-Player features use the last observed lineup, which may miss an unannounced roster change.
-This test period has already been inspected during development; follow-up comparisons are exploratory.
+Best observed classifier: Decision Tree, test accuracy 56.3%.
+Prior win rate baseline: 55.1%.
+Selected k=17; entropy tree depth<=3, leaves<=6, alpha=0.0.
+Precision, recall, and F1 use macro averages. See comparison.csv.
+Previously inspected test period; results are exploratory.

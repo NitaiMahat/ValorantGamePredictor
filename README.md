@@ -1,16 +1,16 @@
 # Predicting professional Valorant map winners
 
-A small CSC-325 project: requests + BeautifulSoup, CSV files, and three scikit-learn classifiers. The question is: **using information available before a series starts, can we predict which team wins each played map?** This is a conservative version of pre-map prediction. No web app, deep learning, or database is needed.
+**Problem:** Can earlier team and individual-player performance predict which team wins a professional Valorant map?
 
-## Included result
+The project is organized around **three main files**, with short notebook cells patterned after the supplied Lab 4 and Lab 5 exercises. No extra model classes, pipeline objects, grid-search framework, database, or web app are needed.
 
-The included dataset has **2,002 competitive maps from 787 series and 49 teams**, April 3, 2024 through October 5, 2025. Seven exhibitions were excluded. The 2,000-map cap stops collection partway through the older season; the manifest also lists 2023 events, but no 2023 maps are included in this run. Every retained map has 10 player rows. Three random records and all five 13-0 scores were checked against VLR page text.
+| File | Purpose |
+|---|---|
+| `scraper.py` | Optional collection extension: requests + BeautifulSoup to collect completed competitive maps and their player stats |
+| `prepare_data.py` | pandas cleaning, earlier team/player histories, and plain pandas/NumPy correctness checks |
+| `analysis.ipynb` | The main lab-style analysis: inspection, charts, holdout split, scaling, k selection, Bayes, entropy tree/pruning, evaluation, and takeaways |
 
-The original team-only run uses 1,599 training maps and 403 test maps starting July 25, 2025. KNN (k=11) and Gaussian NB tie at **55.1% accuracy**, compared with **54.3%** for the historical rating baseline. That is only **three additional correct test maps**: a modest result that needs more data and testing before claiming dependable predictive performance. Gaussian NB has higher F1 than KNN; the tree has higher F1 than both but lower accuracy. The majority baseline's higher positive-class F1 comes from predicting A for every map, with only 46.2% accuracy.
-
-The original team-only depth-3 tree assigns most importance to historical rating difference (66.4%), followed by map-specific form (15.5%). This describes this fitted tree, not a causal claim about winning.
-
-The current version adds individual-player history. On the same split, Gaussian NB improves to **56.3% accuracy** (F1 54.4%), the tree reaches **54.1%** (F1 53.6%), and KNN reaches **53.3%** (F1 51.0%). The rating baseline remains 54.3%. NB gains five correct predictions over its team-only version and eight over the rating baseline. This is an exploratory comparison on a previously inspected test period, not a fresh confirmation. The current tree uses rating difference (70.9%), player K/D difference (22.4%), and head-to-head history (6.7%); zero importance for other features means this particular shallow tree did not use them.
+`events.csv`, `data/`, and `reports/` contain inputs and generated artifacts, not additional programs. The previous implementation is backed up locally in `archive/previous_version.zip`, which Git ignores. Obsolete scripts and old report folders were removed from the active project.
 
 ## Run
 
@@ -20,98 +20,117 @@ Python 3.9+:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python discover_events.py
-python scraper.py --max-maps 3000
-python audit.py
-python train.py --team-only
-python train.py
-python -m unittest discover -s tests -v
+python prepare_data.py
 ```
 
-The event discovery script selects main-circuit 2023–2025 VCT events, excluding Challengers, Ascension, and Game Changers. Exhibition, All-Star, and showmatch entries embedded within selected event pages are also excluded. Check `events.csv` before collecting. Event IDs, not URL slugs, determine which event VLR returns. The match header supplies the actual event name. Discovery archive page numbers may change over time.
+Open **analysis.ipynb** in VS Code or Jupyter, select this project's `.venv` Python kernel, and choose **Restart Kernel and Run All**. The notebook already contains verified executed outputs. In Colab, upload the notebook and the generated `data/` and `reports/data_quality.csv` files with those paths, or run from a checkout of the repository.
 
-Scraping waits 1–2 seconds before each HTTP request, caches HTML, and saves after each series. Rerunning uses cached pages, so an interrupted run can resume. Stop on access errors; do not bypass access restrictions. The map limit is approximate because complete series are collected. Aim for 2,000–4,000 maps; inspect actual counts rather than assuming the target was reached. More matches may be needed if source pages are unavailable. `data/excluded_matches.csv` records exhibition entries skipped from event listings. `data/parse_failures.csv` records pages needing inspection; review it even when collection finishes.
+The included CSVs are ready; scraping again is unnecessary. To collect again, review `events.csv`, adjust `MAX_MAPS` near the top of `scraper.py`, and run `python scraper.py`. It waits 1–2 seconds between requests, caches HTML, records parsing failures, and excludes exhibitions. It stops on access errors instead of bypassing restrictions.
 
-## What each row means
+## For reviewers
 
-**Unit of analysis: one completed map**, not a best-of-three series, player, round, or aggregated "all maps" stats table. Two maps from the same series are distinct observations but remain on the same side of each date split.
+Start with `analysis.ipynb`: GitHub displays the executed tables and plots without requiring you to run anything. The main files are the two Python scripts and this notebook.
 
-`data/maps.csv` stores:
+To reproduce locally:
 
-| Field | Meaning and use |
+```sh
+git clone https://github.com/NitaiMahat/ValorantGamePredictor.git
+cd ValorantGamePredictor
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python prepare_data.py
+```
+
+Then open `analysis.ipynb`, select the `.venv` kernel, and choose **Restart Kernel and Run All**. No login, API key, or new scraping is needed. Source data and the prepared CSV are included.
+
+Please review whether the feature definitions are clear, all predictors use earlier days, fold/holdout boundaries remain chronological, and the conclusions reflect the small baseline advantage. Check the optional NB player-history comparison as well. You do not need the ignored local cache or backup archive.
+
+## How this matches the labs
+
+| Studied example | Where it appears here |
 |---|---|
-| `match_id`, `map_id`, `map_number` | Stable series/map identifiers and order; deduplication and auditing, never model inputs |
-| `date_utc` | Series start converted from displayed date/time and explicit timezone to UTC; not an exact map start/end time |
-| `source_datetime_raw`, `source_datetime_display` | Original timestamp attribute and visible date/time, retained to audit timezone conversion |
-| `team1_id`, `team2_id`, `team1`, `team2` | Source-page left/right team identities; IDs keep name changes from creating new teams |
-| `map` | Played map; used to look up prior performance on that map |
-| `picker_id`, `veto_note` | Who chose the map, plus source text for verification; blank picker means decider or unavailable |
-| `score1`, `score2` | Final round totals; define the target and update later history; never current-row predictors |
-| `stage` | Group, playoff, or exhibition context from the header; used to exclude showmatches |
-| `event` | Actual event name from the match header; scope and coverage checks |
-| `is_lan` | Optional event metadata: 1 LAN, 0 online, blank unknown; do not infer from names |
-| `source_url` | Original page for manual checks |
+| pandas `read_csv`, DataFrames, `head`, data types | Notebook data inspection and preparation |
+| NumPy arrays, indexing, counting prediction errors | Feature assignment, manual KNN check, and evaluation sanity check |
+| StandardScaler and Euclidean KNN | KNN training, with training-only scaling |
+| Lab 5 loop over k=1 through 30 | Five-fold k-selection loop and validation-accuracy curve |
+| Holdout testing | Oldest approximately 80% for training, newest approximately 20% for testing |
+| Entropy, max_depth, max_leaf_nodes | Readable tree with depth at most 3 and at most 6 leaves |
+| Choosing pruning alpha with CV | Four candidate alpha values evaluated on training folds |
+| `plot_tree` | Full fitted tree plotted in original feature units |
+| Accuracy, macro precision and recall | Final comparison table using scikit-learn metrics |
+| Training versus test errors / overfitting | Training-versus-test accuracy table and chart |
 
-`data/players.csv` is a separate table with one player per map: map ID, stable team ID, player ID/name, team tag, agent(s), ACS, kills, deaths, assists, ADR, and KAST. **Earlier ACS, kills, and deaths now contribute to prediction features.** Current-map player performance is never used to predict that map. The stable team ID comes from the first/second five-player source table aligned to the corresponding match-header team, rather than guessing from abbreviations. Other player fields remain available for auditing.
+Bayes classification is in the syllabus. Gaussian NB is used because these attributes are numerical; its distribution and conditional-independence assumptions are explained in the notebook.
 
-Existing CSVs without `team_id` can be upgraded using `python backfill_player_teams.py`; this reads cached HTML and makes no network requests. Newly scraped player rows already contain team IDs.
+Two reference-example practices are deliberately corrected: **scaling is fitted after splitting, within each training fold**, and predictions are evaluated on held-out maps rather than treating training accuracy as evidence of generalization.
 
-The parser converts the visible timestamp using its explicit timezone abbreviation. On checked pages, VLR's legacy `data-utc-ts` value was not UTC despite its name; it is preserved but not used for chronology. An unrecognized displayed timezone causes a logged parsing failure instead of guessing.
+## Necessary project-specific explanations
 
-The cleaner removes duplicate maps, missing essential fields, exhibitions/showmatches, unfinished/invalid scores, and explicitly marked forfeits. Some source maps lack detailed player statistics; these remain blank in the audit-only player table and do not remove an otherwise valid map from modeling. Conflicting duplicates raise an error. Review unusual 13–0 scores and administrative results manually; a round score alone cannot reliably identify every forfeit. Unseen teams/maps are retained with neutral smoothed history, not invented past results.
+**Historical features:** Both score history and player history must come from earlier UTC days. For each day, construct all feature rows first, then update history with that day's results. This prevents current-map, same-series, same-day, and future-data leakage. The full day is frozen because exact map completion times are unavailable.
 
-## What the models analyze
+**Chronological CV:** Lab 5 uses KFold. Ordinary KFold can train on newer matches while validating older ones. We use TimeSeriesSplit on unique UTC days, keeping the same familiar index-based loop while ensuring training always precedes validation. The separate final test is never used to choose k or alpha.
 
-`data/features.csv` gives each map a reproducible random Team A/Team B orientation (SHA-256 with seed 325). This avoids assigning the source's favorite or left-hand team to A every time. Class balance is approximate; actual proportions are reported. No resampling uses test labels.
+**Player histories:** Track stable player IDs and each team's last observed five-player lineup. Each player contributes their last 10 observed maps, including earlier appearances on other teams. The current map's post-match roster is never treated as a known starting lineup. This estimate can miss a new substitute or transfer.
 
-| Feature | Exact interpretation |
+**Missing values:** Cleaning removes rows missing essential map fields. Historical player differences can be unavailable for unseen teams. The notebook fills them using medians learned only from the relevant training partition; an entirely missing training column falls back to zero.
+
+**Extensions:** The scraper, player-history feature engineering, chronological adaptation, F1/confusion matrices, and optional player-feature comparison add project-specific value. Whether any earns bonus credit is the instructor's decision. The manual KNN-distance example reinforces Lab 4 rather than adding another complex model.
+
+## Data and predictors
+
+There are **2,002 competitive maps from 787 series and 49 teams**, April 3, 2024 through October 5, 2025, with **20,020 player rows**. Seven exhibitions were excluded. Every retained map has five players per team. The collection limit stops partway through the older season; 2023 events in the manifest are not included in this run.
+
+| File | Meaning |
 |---|---|
-| `rating_diff` | A minus B historical Elo-style strength; start at 1500, K=20 per map; rating changes are accumulated with frozen ratings and applied after the UTC day |
-| `form_diff` | Difference in smoothed win rates over each team's last 10 maps |
-| `map_form_diff` | Difference in smoothed win rates on this particular map, using all earlier collected maps |
-| `h2h_diff` | A's smoothed prior head-to-head win rate across maps, centered at 0 |
-| `pick_advantage` | +1 A picked, -1 B picked, 0 decider/unavailable |
-| `pick_known` | 1 if ownership is identified; otherwise 0 |
-| `player_acs_diff` | A minus B mean historical player ACS: average each player's last 10 observed maps, then average the last observed lineup |
-| `player_kd_diff` | A minus B mean player K/D: each player's `(total kills + 1)/(total deaths + 1)` over their last 10 observed maps, averaged across the last observed lineup |
-| `player_history_coverage` | Smaller of the two teams' average history counts divided by 10, from 0 to 1; indicates how much player history supports the comparison |
-| `target` | 1 A wins, 0 B wins; label only |
+| `data/maps.csv` | One played map: stable IDs, teams, date, actual event/stage, map, pick, final score, source URL |
+| `data/players.csv` | Individual player IDs, stable team IDs, ACS, kills/deaths/assists, ADR, KAST, agents |
+| `data/model_data.csv` | Numerical historical predictors, identifiers, and target generated by preparation |
+| `data/source_checks.csv` | Three random rows reviewed by AI against independently retrieved VLR page text |
+| `data/score_checks.csv` | All five 13-0 maps checked as played maps rather than assumed forfeits |
+| `data/manual_check.csv` | Additional source-review checklist for your own checks |
+| `data/excluded_matches.csv` | Excluded exhibition entries |
+| `data/parse_failures.csv` | Parser failures, empty in the supplied collection |
+| `data/parser_fixture.html` | Small factual source fixture used to verify teams, picks, scores, player ownership and timestamp conversion |
 
-Smoothing is `(wins + 1) / (maps + 2)`, so no history means 0.5. All history is frozen at the beginning of each UTC day. A map's result, later maps, other maps in its series, and same-day results cannot enter its predictors. Histories come only from the selected dataset, not the team's entire career. The first portion of the data is therefore a cold start.
+Stable IDs preserve identity through sponsor/name changes. VLR's explicit aliases are handled when checking team order. UTC dates are converted from the displayed timestamp and timezone because the source's legacy `data-utc-ts` attribute was not UTC on checked pages. Both source timestamp forms are preserved for auditing. LAN metadata is unverified and excluded.
 
-Player histories follow stable player IDs, including past appearances for other teams. For each team, the lineup is the five players from its most recently observed map **before the current UTC day**. The current map's player list is read only after predictions for that day have been constructed. This avoids learning an otherwise unknown starting roster from post-match data. It can miss a newly announced substitute or transfer, so the feature is a last-observed-lineup estimate, not a verified current starting roster. Missing ACS is ignored within personal averages; unavailable player differences remain missing and are filled with training-partition medians inside the model pipeline. Coverage is zero without prior history.
+Final scores define the target and update later history. Current-map player statistics never enter that map's predictors. ADR, KAST, assists, and agents are collected for source/audit context; the model uses earlier ACS and K/D.
 
-**Historical ranking is not scraped from today's team pages.** The rating feature is a transparent proxy calculated from earlier results, not an official historical VLR rank. The baseline is named "Historical rating baseline" for that reason. LAN/online is collected only when explicitly verified in the manifest and is excluded from the model: the source pages do not provide a consistently verified flag, and unknown values should not be called online. These choices keep the project small and prevent fabricated metadata.
+The nine inputs are:
 
-## Fair comparison
+- Earlier overall win-rate difference; last-10-map form difference; map-specific win-rate difference.
+- Earlier head-to-head record; map-pick advantage; whether pick ownership is known.
+- Earlier average player ACS difference; average player K/D difference; player-history coverage.
 
-The newest approximately 20% of maps form the final test set, with complete UTC days kept together. The older 80% supplies training and an inner chronological validation split. KNN chooses among k=3,5,7,11; the tree chooses depth 3,5,7 with at least 10 observations per leaf. Gaussian NB uses numeric features. Hyperparameters are chosen by validation accuracy, then each model is refit on all training data. Median imputation and scaling are fitted inside each pipeline, only on its training partition.
+Win rates use `(wins+1)/(maps+2)`, giving an unseen team 0.5. Player K/D uses `(total kills+1)/(total deaths+1)`. These small smoothing choices prevent undefined or extreme values from tiny histories. Team A/B is assigned using a NumPy random generator with seed 325 in chronological row order. IDs/names are metadata, not arbitrary numerical model predictors.
 
-The player extension uses a previously inspected test period, so its before/after comparison is exploratory. A new, later holdout is needed for a fresh confirmation.
+## Current verified results
 
-Models remain fixed during testing. Historical features can update with results from **earlier test days**, as in daily real-world prediction; no future labels are available. This is a sequential evaluation protocol, not a forecast of an entire season made on a single day.
+The notebook was executed from a fresh kernel. Training uses **1,599 maps** and final testing uses **403 maps**, beginning July 25, 2025. Five expanding validation folds use only the older training portion. They select **k=17** and **alpha=0.0**; the entropy tree remains limited to depth 3 and six leaves. The alpha result means none of the positive penalties improved mean CV accuracy under those fixed limits.
 
-Outputs:
+| Model | Training accuracy | Test accuracy | Macro precision | Macro recall | Macro F1 |
+|---|---:|---:|---:|---:|---:|
+| KNN | 59.6% | 54.8% | 54.9% | 54.8% | 54.8% |
+| Gaussian NB | 56.0% | 55.6% | 55.7% | 55.6% | 55.3% |
+| Decision Tree | 57.2% | **56.3%** | 56.3% | 56.3% | 56.3% |
+| Prior win rate baseline | 56.5% | 55.1% | 55.1% | 55.1% | 55.1% |
+| Training majority baseline | 50.3% | 49.9% | 24.9% | 50.0% | 33.3% |
 
-- `reports/team_only/`: the original six-feature model, reproducible with `python train.py --team-only`.
-- `reports/player_feature_comparison.csv`: side-by-side original and extended model results on the same map IDs and chronological split.
-- `reports/comparison.csv`: accuracy, precision, recall, F1 for each model and two baselines.
-- `reports/comparison.png`: one comparison bar chart.
-- `reports/*_confusion.png`: confusion matrices; positive class is an A win.
-- `reports/feature_importance.csv` and `.png`: tree feature importances; association, not causal evidence.
-- `reports/summary.txt`: observed best classifier, baseline comparison, and limitations.
-- `reports/run_details.json`: dataset size, class balance, split date, selected settings, and protocol.
+The tree gets **five additional test maps correct** relative to prior win rate. This is modest evidence, not proof of reliable prediction. The test period has been inspected during earlier development; these results are exploratory. A new later holdout is needed for fresh confirmation. Macro metrics average both classes, so they should not be compared directly with the earlier implementation's positive-class-only precision/recall/F1.
 
-For interpretation, KNN uses similarity between scaled historical profiles; Gaussian NB assumes features are conditionally independent, which is imperfect because form and rating overlap; a shallow tree can capture simple thresholds and interactions. These are possible explanations to discuss alongside observed results, not proof of why a model performs better.
+The optional NB comparison examines whether player history helps on the same split. Report what it shows even if player features do not improve accuracy. No new predictor was selected using this final test.
 
-The script refuses a substantive model comparison with fewer than 100 training maps or 30 test maps. Small-data smoke tests are not final findings. There is no guaranteed winning model or accuracy until collection and evaluation finish.
+## Outputs and checks
 
-## Data quality and presentation
+The notebook produces a comparison table, five-fold details, k-selection scores/curve, pruning scores, three confusion matrices, full tree diagram, feature importances, training/test comparison, settings and summary. `reports/player_comparison.csv` contains the optional NB player-history comparison.
 
-1. Review `data/parse_failures.csv` and event/date coverage. Confirm no amateur, unplayed, all-maps, or out-of-scope rows were included.
-2. `data/source_checks.csv` records three random interim records checked by AI against independently retrieved VLR page text, including scores, picks/deciders, player stats, and timezone conversions. For an additional human review, open the 10 randomly selected source URLs in `data/manual_check.csv`. Check team identities, UTC date, actual event, map, score, pick, and a few player stats against the webpage. Fill `checked` and `notes`. Do not mark unreviewed records as correct.
-3. Inspect missing picker metadata, unknown LAN metadata, duplicate IDs, and suspicious scorelines. Check that a normal map has 10 player rows. Correct source/parsing issues before interpreting results.
-4. Present the research question, scraper and manual checks, feature definitions, chronological split, metrics/chart, baseline comparison, and limitations. Call a result stronger only if it beats the baselines on the untouched test period.
-5. Explain the best observed model without assuming the cause. Use tree importance as exploratory evidence. Discuss noisy outcomes, roster changes, cold starts, correlated maps within series, different map pools/patches, geographic strength differences, and incomplete historical coverage.
+Preparation uses plain assertions and pandas/NumPy checks for cleaning, duplicate conflicts, hand-calculated player features, future and same-day leakage, player/team ownership, and the factual parser fixture. Notebook checks verify chronological fold/holdout separation, the NumPy error-count identity, and agreement between one manually calculated KNN vote and scikit-learn.
 
-This follows the supplied lecture's HTTP request -> HTML parsing -> extraction/evaluation workflow and its instruction to compare randomly selected parsed records with the source. The lecture's survey/IRB material and unrelated project examples are context, not requirements for this scraper project.
+For presentation, discuss noisy outcomes, roster changes, incomplete historical coverage, patches/map pools, missing player details, correlated maps within a series, and the small baseline advantage. Feature importance is an association within one fitted tree, not a causal statement.
+
+## Submission and attribution
+
+The project was developed with generative AI assistance. The supplied syllabus prohibits generative AI on labs and programming projects. Clarify permitted use with the instructor before submission; a simpler implementation does not change its origin. The reference notebooks were used to match familiar techniques, not copied as project solutions.
+
+The final course submission also requires the writeup (up to five pages), presentation slides, code/dataset, accurate team contributions, and source attribution. The notebook is supporting code and evidence, not a replacement for those deliverables. Neither this implementation nor its accuracy guarantees an A.
