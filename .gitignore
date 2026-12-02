@@ -9,3 +9,4 @@ archive/
 .env.*
 PROJECT_REPORT.md
 presentation/
+prepare_data.py
