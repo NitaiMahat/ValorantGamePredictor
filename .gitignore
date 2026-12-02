@@ -7,3 +7,5 @@ archive/
 *.pyc
 .env
 .env.*
+PROJECT_REPORT.md
+presentation/
