@@ -1,6 +1,3 @@
-"""Optional data-collection extension: requests + BeautifulSoup.
-The supplied CSVs are ready; running this file is only necessary to collect again.
-"""
 import random
 import re
 import time
@@ -19,7 +16,7 @@ def text(node):
     return node.get_text(' ', strip=True) if node else ''
 
 def team_names_match(header_name, map_name):
-    # VLR may show a sponsored name plus an explicit older alias in parentheses.
+
     aliases = [header_name] + re.findall(r'\(([^)]+)\)', header_name)
     return map_name.casefold() in [name.casefold() for name in aliases]
 
@@ -34,8 +31,8 @@ def parse_match(html, url, lan=''):
     if stamp is None:
         raise ValueError('Missing match timestamp')
     displayed = s.select('.match-header-date .moment-tz-convert')
-    # The legacy data-utc-ts attribute is not UTC on verified live pages.
-    # Prefer the displayed date/time with its explicit timezone abbreviation.
+
+
     local_time = text(displayed[1]) if len(displayed) > 1 else ''
     zone = local_time.rsplit(' ', 1)[-1]
     offsets = {'UTC':0, 'GMT':0, 'CST':-6, 'CDT':-5, 'EST':-5,
@@ -58,7 +55,7 @@ def parse_match(html, url, lan=''):
     for number, game in enumerate(s.select('.vm-stats-game'), 1):
         gid = game.get('data-game-id', '')
         if not gid.isdigit() or gid == '0':
-            continue  # Exclude the series-level "all maps" table.
+            continue
         header = game.select_one('.vm-stats-game-header')
         if header is None:
             continue
@@ -70,7 +67,7 @@ def parse_match(html, url, lan=''):
             continue
         a, b = map(int, scores)
         if max(a, b) < 13 or abs(a-b) < 2:
-            continue  # Unplayed, unfinished, or administrative map.
+            continue
         name_node = header.select_one('.map-name')
         if name_node is None:
             raise ValueError('Missing map name')
@@ -105,7 +102,6 @@ def parse_match(html, url, lan=''):
 
 
 def get_page(url):
-    """Wait between requests and reuse previously downloaded HTML."""
     address = urlparse(url)
     if address.hostname != 'www.vlr.gg':
         raise ValueError('Expected a public www.vlr.gg URL')
@@ -123,7 +119,7 @@ def get_page(url):
     time.sleep(random.uniform(1, 2))
     response = requests.get(url, timeout=40,
                             headers={'User-Agent': 'CSC325 academic project (requests)'})
-    response.raise_for_status()  # Stop on blocked pages; do not bypass access restrictions.
+    response.raise_for_status()
     path.write_text(response.text)
     return response.text
 
